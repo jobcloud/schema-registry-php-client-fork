@@ -7,21 +7,29 @@ namespace FlixTech\SchemaRegistryApi\Test\Schema;
 use FlixTech\SchemaRegistryApi\Schema\AvroName;
 use Generator;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(AvroName::class)]
 class AvroNameTest extends TestCase
 {
-    /**
-     * @dataProvider avroReferences
-     * @test
-     */
-    public function it_should_only_be_constructable_from_a_valid_Avro_reference(string $fullName, bool $isValid): void
+    #[DataProvider('avroReferences')]
+    public function testItShouldOnlyBeConstructableFromAValidAvroReference(string $fullName, bool $isValid): void
     {
         if (!$isValid) {
             $this->expectException(InvalidArgumentException::class);
         }
 
         $this->assertSame((string) new AvroName($fullName), $fullName);
+    }
+
+    public function testItShouldReportBlankNamesAsBlank(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('is blank');
+
+        new AvroName('');
     }
 
     public static function avroReferences(): Generator

@@ -25,6 +25,13 @@ for explanation and upgrade path.
 - PHP 7.2 support was already dropped in 7.4.0 (minor release). The supported PHP range is `^7.4|^8.0`.
 - Guzzle 7 (7.5.0) and `guzzlehttp/psr7` `^1.7|^2.1` (7.5.1) were added in minor releases of 7.x. `guzzlehttp/promises` `^2.0` was added in 8.1.0.
 
+## 8.x to 9.x
+
+- PHP 7.4 and 8.0 to 8.2 support was dropped, PHP `^8.3` is required.
+- `beberlei/assert` `^3.3.4` is required (formerly `~2.7|~3.0`).
+- Class constants are typed. Subclasses overriding e.g. `ERROR_CODE` or `REGEX` must declare the matching type.
+- `Registry` declares native return types (`int|PromiseInterface` or `AvroSchema|PromiseInterface`). Custom implementations must declare compatible types and have to throw exceptions instead of returning them.
+
 ## 8.1.x to 8.2.x
 
 - The `$hashAlgoFunc` parameter of `CachedRegistry::__construct()` is now explicitly nullable (`?callable`). This avoids the implicit nullable deprecation of PHP 8.4 and has no BC impact.

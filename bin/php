@@ -7,7 +7,7 @@ command -v docker >/dev/null 2>&1 || { echo "docker is required to run this bina
 USER=${USER:-$( id -un )}
 GROUP=${GROUP:-$( id -gn )}
 COMPOSER_HOME=${COMPOSER_HOME:-${HOME}/.composer}
-PHP_VERSION=${PHP_VERSION:-7.4}
+PHP_VERSION=${PHP_VERSION:-8.3}
 DOCKER_OPTS=${DOCKER_OPTS:-'-it'}
 DOCKER_NETWORK=${DOCKER_NETWORK:-host}
 
@@ -20,5 +20,5 @@ exec docker run ${DOCKER_OPTS} --rm \
     -e PHP_CS_FIXER_IGNORE_ENV=1 \
     -e COMPOSER_HOME="/tmp/composer" \
     --net=${DOCKER_NETWORK} --sig-proxy=true --pid=host \
-    --entrypoint="php" \
+    --entrypoint="${DOCKER_ENTRYPOINT:-php}" \
      schema-registry-client:${PHP_VERSION} "${@}"

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlixTech\SchemaRegistryApi\Registry\Cache;
 
+use Assert\Assertion;
 use AvroSchema;
 use AvroSchemaParseException;
 use FlixTech\SchemaRegistryApi\Registry\CacheAdapter;
@@ -12,19 +13,13 @@ use Symfony\Component\Cache\Exception\InvalidArgumentException;
 
 class CacheItemPoolAdapter implements CacheAdapter
 {
-    /**
-     * @var CacheItemPoolInterface
-     */
-    private $cacheItemPool;
+    private CacheItemPoolInterface $cacheItemPool;
 
     public function __construct(CacheItemPoolInterface $cacheItemPool)
     {
         $this->cacheItemPool = $cacheItemPool;
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function cacheSchemaWithId(AvroSchema $schema, int $schemaId): void
     {
         $item = $this->cacheItemPool->getItem((string) $schemaId);
@@ -33,8 +28,6 @@ class CacheItemPoolAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidArgumentException
      */
     public function cacheSchemaIdByHash(int $schemaId, string $schemaHash): void
@@ -45,8 +38,6 @@ class CacheItemPoolAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidArgumentException
      */
     public function cacheSchemaWithSubjectAndVersion(AvroSchema $schema, string $subject, int $version): void
@@ -57,8 +48,6 @@ class CacheItemPoolAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws AvroSchemaParseException|InvalidArgumentException
      */
     public function getWithId(int $schemaId): ?AvroSchema
@@ -69,14 +58,13 @@ class CacheItemPoolAdapter implements CacheAdapter
             return null;
         }
 
+        /** @var mixed $rawSchema */
         $rawSchema = $item->get();
+        Assertion::string($rawSchema);
 
         return AvroSchema::parse($rawSchema);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getIdWithHash(string $hash): ?int
     {
         $item = $this->cacheItemPool->getItem($hash);
@@ -85,12 +73,14 @@ class CacheItemPoolAdapter implements CacheAdapter
             return null;
         }
 
-        return $item->get();
+        /** @var mixed $schemaId */
+        $schemaId = $item->get();
+        Assertion::integer($schemaId);
+
+        return $schemaId;
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws AvroSchemaParseException|InvalidArgumentException
      */
     public function getWithSubjectAndVersion(string $subject, int $version): ?AvroSchema
@@ -103,14 +93,13 @@ class CacheItemPoolAdapter implements CacheAdapter
             return null;
         }
 
+        /** @var mixed $rawSchema */
         $rawSchema = $item->get();
+        Assertion::string($rawSchema);
 
         return AvroSchema::parse($rawSchema);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function hasSchemaForId(int $schemaId): bool
     {
         return $this->cacheItemPool
@@ -118,9 +107,6 @@ class CacheItemPoolAdapter implements CacheAdapter
             ->isHit();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function hasSchemaIdForHash(string $schemaHash): bool
     {
         return $this->cacheItemPool
@@ -128,9 +114,6 @@ class CacheItemPoolAdapter implements CacheAdapter
             ->isHit();
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function hasSchemaForSubjectAndVersion(string $subject, int $version): bool
     {
         return $this->cacheItemPool

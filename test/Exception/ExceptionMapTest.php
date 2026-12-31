@@ -22,22 +22,24 @@ use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\ResponseException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use InvalidArgumentException;
 use LogicException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
+#[CoversClass(ExceptionMap::class)]
+#[CoversClass(AbstractSchemaRegistryException::class)]
 class ExceptionMapTest extends TestCase
 {
-    /**
-     * @test
-     */
-    public function it_should_handle_InvalidAvroSchema_code(): void
+    public function testItShouldHandleInvalidAvroSchemaCode(): void
     {
         $this->assertSchemaRegistryException(
             InvalidAvroSchemaException::class,
             'Invalid Avro schema',
             42201,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '422 Unprocessable Entity',
                     new Request('GET', '/'),
@@ -46,21 +48,18 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":42201,"message": "Invalid Avro schema"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_IncompatibleAvroSchema_code(): void
+    public function testItShouldHandleIncompatibleAvroSchemaCode(): void
     {
         $this->assertSchemaRegistryException(
             IncompatibleAvroSchemaException::class,
             'Incompatible Avro schema',
             409,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '409 Conflict',
                     new Request('GET', '/'),
@@ -69,21 +68,18 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":409,"message": "Incompatible Avro schema"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_the_newer_IncompatibleAvroSchema_code(): void
+    public function testItShouldHandleTheNewerIncompatibleAvroSchemaCode(): void
     {
         $this->assertSchemaRegistryException(
             IncompatibleAvroSchemaException::class,
             'Incompatible Avro schema',
             40901,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '409 Conflict',
                     new Request('GET', '/'),
@@ -92,33 +88,27 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":40901,"message": "Incompatible Avro schema"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_rethrow_exceptions_that_are_not_request_exceptions(): void
+    public function testItShouldRethrowExceptionsThatAreNotRequestExceptions(): void
     {
         $exception = new ConnectException('connection refused', new Request('GET', '/'));
 
         $this->expectExceptionObject($exception);
 
-        (ExceptionMap::instance())($exception);
+        ExceptionMap::instance()($exception);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_BackendDataStore_code(): void
+    public function testItShouldHandleBackendDataStoreCode(): void
     {
         $this->assertSchemaRegistryException(
             BackendDataStoreException::class,
             'Error in the backend datastore',
             50001,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '500 Internal Server Error',
                     new Request('GET', '/'),
@@ -127,21 +117,18 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":50001,"message": "Error in the backend datastore"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_InvalidCompatibilityLevel_code(): void
+    public function testItShouldHandleInvalidCompatibilityLevelCode(): void
     {
         $this->assertSchemaRegistryException(
             InvalidCompatibilityLevelException::class,
             'Invalid compatibility level',
             42203,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '422 Unprocessable Entity',
                     new Request('GET', '/'),
@@ -150,21 +137,18 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":42203,"message": "Invalid compatibility level"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_InvalidVersion_code(): void
+    public function testItShouldHandleInvalidVersionCode(): void
     {
         $this->assertSchemaRegistryException(
             InvalidVersionException::class,
             'Invalid version',
             42202,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '422 Unprocessable Entity',
                     new Request('GET', '/'),
@@ -173,21 +157,18 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":42202,"message": "Invalid version"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_MasterProxy_code(): void
+    public function testItShouldHandleMasterProxyCode(): void
     {
         $this->assertSchemaRegistryException(
             MasterProxyException::class,
             'Error while forwarding the request to the master',
             50003,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '500 Internal server Error',
                     new Request('GET', '/'),
@@ -196,21 +177,18 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":50003,"message": "Error while forwarding the request to the master"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_OperationTimedOut_code(): void
+    public function testItShouldHandleOperationTimedOutCode(): void
     {
         $this->assertSchemaRegistryException(
             OperationTimedOutException::class,
             'Operation timed out',
             50002,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '500 Internal server Error',
                     new Request('GET', '/'),
@@ -219,21 +197,18 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":50002,"message": "Operation timed out"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_SchemaNotFound_code(): void
+    public function testItShouldHandleSchemaNotFoundCode(): void
     {
         $this->assertSchemaRegistryException(
             SchemaNotFoundException::class,
             'Schema not found',
             40403,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '404 Not Found',
                     new Request('GET', '/'),
@@ -242,21 +217,18 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":40403,"message": "Schema not found"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_SubjectNotFound_code(): void
+    public function testItShouldHandleSubjectNotFoundCode(): void
     {
         $this->assertSchemaRegistryException(
             SubjectNotFoundException::class,
             'Subject not found',
             40401,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '404 Not Found',
                     new Request('GET', '/'),
@@ -265,21 +237,18 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":40401,"message": "Subject not found"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_handle_VersionNotFound_code(): void
+    public function testItShouldHandleVersionNotFoundCode(): void
     {
         $this->assertSchemaRegistryException(
             VersionNotFoundException::class,
             'Version not found',
             40402,
-            (ExceptionMap::instance())(
+            ExceptionMap::instance()(
                 $this->createRequestException(
                     '404 Not Found',
                     new Request('GET', '/'),
@@ -288,45 +257,39 @@ class ExceptionMapTest extends TestCase
                         ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                         '{"error_code":40402,"message": "Version not found"}',
                     ),
-                )
+                ),
             ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_not_process_exceptions_with_missing_response(): void
+    public function testItShouldNotProcessExceptionsWithMissingResponse(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('RequestException has no response to inspect');
+        $this->expectExceptionCode(0);
 
-        (ExceptionMap::instance())(
+        ExceptionMap::instance()(
             $this->createRequestException(
                 '404 Not Found',
                 new Request('GET', '/'),
-            )
+            ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_will_check_for_invalid_schema_registry_exceptions_not_defining_a_code(): void
+    public function testItWillCheckForInvalidSchemaRegistryExceptionsNotDefiningACode(): void
     {
         $this->expectException(LogicException::class);
         InvalidNewSchemaRegistryException::errorCode();
     }
 
-    /**
-     * @test
-     */
-    public function it_should_not_process_exceptions_with_missing_error_codes(): void
+    public function testItShouldNotProcessExceptionsWithMissingErrorCodes(): void
     {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Invalid message body received - cannot find "error_code" field in response body');
+        $this->expectExceptionMessage(
+            'Invalid message body received - cannot find "error_code" field in response body',
+        );
 
-        (ExceptionMap::instance())(
+        ExceptionMap::instance()(
             $this->createRequestException(
                 '404 Not Found',
                 new Request('GET', '/'),
@@ -335,19 +298,16 @@ class ExceptionMapTest extends TestCase
                     ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                     '{"message": "This JSON has no \'error_code\' field."}',
                 ),
-            )
+            ),
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_not_process_unknown_error_codes(): void
+    public function testItShouldNotProcessUnknownErrorCodes(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Unknown error code "99999"');
 
-        (ExceptionMap::instance())(
+        ExceptionMap::instance()(
             $this->createRequestException(
                 '404 Not Found',
                 new Request('GET', '/'),
@@ -356,14 +316,66 @@ class ExceptionMapTest extends TestCase
                     ['Content-Type' => 'application/vnd.schemaregistry.v1+json'],
                     '{"error_code":99999,"message": "Subject not found"}',
                 ),
-            )
+            ),
+        );
+    }
+
+    #[DataProvider('provideMalformedErrorBodies')]
+    public function testItShouldRejectMalformedErrorFields(string $body, string $expectedMessage): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        ExceptionMap::instance()($this->createErrorResponseException($body));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function provideMalformedErrorBodies(): array
+    {
+        return [
+            'error code is not an integer' => ['{"error_code":"40401","message":"x"}', 'is not an integer'],
+            'message is missing' => ['{"error_code":40401}', 'expected to be string'],
+        ];
+    }
+
+    public function testItShouldDecodeErrorBodiesUpToTheMaximumDepth(): void
+    {
+        $exception = ExceptionMap::instance()($this->createErrorResponseException($this->createNestedErrorBody(511)));
+
+        self::assertInstanceOf(SubjectNotFoundException::class, $exception);
+    }
+
+    public function testItShouldRejectErrorBodiesExceedingTheMaximumDepth(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Invalid message body received');
+
+        ExceptionMap::instance()($this->createErrorResponseException($this->createNestedErrorBody(512)));
+    }
+
+    private function createNestedErrorBody(int $depth): string
+    {
+        // the surrounding object counts as one level
+        $nested = str_repeat('[', $depth - 1) . str_repeat(']', $depth - 1);
+
+        return sprintf('{"error_code":40401,"message":"Subject not found","details":%s}', $nested);
+    }
+
+    private function createErrorResponseException(string $body): RequestException
+    {
+        return $this->createRequestException(
+            '404 Not Found',
+            new Request('GET', '/'),
+            new Response(404, [], $body),
         );
     }
 
     private function createRequestException(
         string $message,
         Request $request,
-        ?Response $response = null
+        ?Response $response = null,
     ): RequestException {
         if (null === $response) {
             return new RequestException($message, $request);
@@ -381,7 +393,7 @@ class ExceptionMapTest extends TestCase
         string $exceptionClass,
         string $expectedMessage,
         int $errorCode,
-        SchemaRegistryException $exception
+        SchemaRegistryException $exception,
     ): void {
         self::assertInstanceOf($exceptionClass, $exception);
         self::assertEquals($errorCode, $exception->getCode());

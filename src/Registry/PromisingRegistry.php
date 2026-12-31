@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlixTech\SchemaRegistryApi\Registry;
 
+use Assert\Assertion;
 use AvroSchema;
 use Closure;
 use FlixTech\SchemaRegistryApi\AsynchronousRegistry;
@@ -18,8 +19,6 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 
-use const FlixTech\SchemaRegistryApi\Constants\VERSION_LATEST;
-
 use function FlixTech\SchemaRegistryApi\Requests\checkIfSubjectHasSchemaRegisteredRequest;
 use function FlixTech\SchemaRegistryApi\Requests\registerNewSchemaVersionWithSubjectRequest;
 use function FlixTech\SchemaRegistryApi\Requests\schemaRequest;
@@ -28,20 +27,13 @@ use function FlixTech\SchemaRegistryApi\Requests\validateSchemaId;
 use function FlixTech\SchemaRegistryApi\Requests\validateVersionId;
 use function sprintf;
 
-/**
- * {@inheritdoc}
- */
+use const FlixTech\SchemaRegistryApi\Constants\VERSION_LATEST;
+
 class PromisingRegistry implements AsynchronousRegistry
 {
-    /**
-     * @var ClientInterface
-     */
-    private $client;
+    private ClientInterface $client;
 
-    /**
-     * @var Closure
-     */
-    private $rejectedCallback;
+    private Closure $rejectedCallback;
 
     public function __construct(ClientInterface $client)
     {
@@ -54,113 +46,71 @@ class PromisingRegistry implements AsynchronousRegistry
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws RuntimeException
      */
     public function register(string $subject, AvroSchema $schema, AvroReference ...$references): PromiseInterface
     {
         $request = registerNewSchemaVersionWithSubjectRequest((string) $schema, $subject, ...$references);
 
-        $onFulfilled = function (ResponseInterface $response) {
-            return $this->getJsonFromResponseBody($response)['id'];
-        };
+        $onFulfilled = fn(ResponseInterface $response) => $this->getJsonFromResponseBody($response)['id'];
 
         return $this->makeRequest($request, $onFulfilled);
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws RuntimeException
      */
     public function schemaId(string $subject, AvroSchema $schema): PromiseInterface
     {
         $request = checkIfSubjectHasSchemaRegisteredRequest($subject, (string) $schema);
 
-        $onFulfilled = function (ResponseInterface $response) {
-            return $this->getJsonFromResponseBody($response)['id'];
-        };
+        $onFulfilled = fn(ResponseInterface $response) => $this->getJsonFromResponseBody($response)['id'];
 
         return $this->makeRequest($request, $onFulfilled);
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws RuntimeException
      */
     public function schemaForId(int $schemaId): PromiseInterface
     {
         $request = schemaRequest(validateSchemaId($schemaId));
 
-        $onFulfilled = function (ResponseInterface $response) {
-            return AvroSchema::parse(
-                $this->getJsonFromResponseBody($response)['schema'],
-            );
-        };
-
-        return $this->makeRequest($request, $onFulfilled);
+        return $this->makeRequest($request, $this->parseSchema(...));
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws RuntimeException
      */
     public function schemaForSubjectAndVersion(string $subject, int $version): PromiseInterface
     {
         $request = singleSubjectVersionRequest($subject, validateVersionId($version));
 
-        $onFulfilled = function (ResponseInterface $response) {
-            return AvroSchema::parse(
-                $this->getJsonFromResponseBody($response)['schema'],
-            );
-        };
-
-        return $this->makeRequest($request, $onFulfilled);
+        return $this->makeRequest($request, $this->parseSchema(...));
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws RuntimeException
      */
     public function schemaVersion(string $subject, AvroSchema $schema): PromiseInterface
     {
         $request = checkIfSubjectHasSchemaRegisteredRequest($subject, (string) $schema);
 
-        $onFulfilled = function (ResponseInterface $response) {
-            return $this->getJsonFromResponseBody($response)['version'];
-        };
+        $onFulfilled = fn(ResponseInterface $response) => $this->getJsonFromResponseBody($response)['version'];
 
         return $this->makeRequest($request, $onFulfilled);
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws RuntimeException
      */
     public function latestVersion(string $subject): PromiseInterface
     {
         $request = singleSubjectVersionRequest($subject, VERSION_LATEST);
 
-        $onFulfilled = function (ResponseInterface $response) {
-            return AvroSchema::parse(
-                $this->getJsonFromResponseBody($response)['schema'],
-            );
-        };
-
-        return $this->makeRequest($request, $onFulfilled);
+        return $this->makeRequest($request, $this->parseSchema(...));
     }
 
-    /**
-     * @param RequestInterface $request
-     * @param callable         $onFulfilled
-     *
-     * @return PromiseInterface<mixed, mixed>
-     */
     private function makeRequest(RequestInterface $request, callable $onFulfilled): PromiseInterface
     {
         return $this->client
@@ -168,8 +118,16 @@ class PromisingRegistry implements AsynchronousRegistry
             ->then($onFulfilled, $this->rejectedCallback);
     }
 
+    private function parseSchema(ResponseInterface $response): AvroSchema
+    {
+        /** @var mixed $schema */
+        $schema = $this->getJsonFromResponseBody($response)['schema'] ?? null;
+        Assertion::string($schema);
+
+        return AvroSchema::parse($schema);
+    }
+
     /**
-     * @param ResponseInterface $response
      * @return array<mixed, mixed>
      */
     private function getJsonFromResponseBody(ResponseInterface $response): array
@@ -177,6 +135,7 @@ class PromisingRegistry implements AsynchronousRegistry
         $body = (string) $response->getBody();
 
         try {
+            /** @var mixed $decoded */
             $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
 
             if (!is_array($decoded)) {
@@ -186,7 +145,7 @@ class PromisingRegistry implements AsynchronousRegistry
             }
 
             return $decoded;
-        } catch (InvalidArgumentException | JsonException $e) {
+        } catch (InvalidArgumentException|JsonException $e) {
             throw new InvalidArgumentException(
                 sprintf('%s - with content "%s"', $e->getMessage(), $body),
                 $e->getCode(),

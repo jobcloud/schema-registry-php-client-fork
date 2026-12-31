@@ -11,10 +11,14 @@ use FlixTech\SchemaRegistryApi\Exception\SchemaRegistryException;
 use FlixTech\SchemaRegistryApi\Registry\BlockingRegistry;
 use FlixTech\SchemaRegistryApi\SynchronousRegistry;
 use GuzzleHttp\Promise\FulfilledPromise;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
+#[CoversClass(BlockingRegistry::class)]
 class BlockingRegistryTest extends TestCase
 {
     /**
@@ -29,16 +33,15 @@ class BlockingRegistryTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->asyncRegistry = $this->getMockForAbstractClass(AsynchronousRegistry::class);
+        $this->asyncRegistry = $this->createMock(AsynchronousRegistry::class);
         $this->blockingRegistry = new BlockingRegistry($this->asyncRegistry);
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws AvroSchemaParseException
      */
-    public function it_should_register_schema(): void
+    public function testItShouldRegisterSchema(): void
     {
         $schema = AvroSchema::parse('{"type": "string"}');
 
@@ -52,11 +55,10 @@ class BlockingRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws AvroSchemaParseException
      */
-    public function it_can_get_the_schema_id_for_a_schema_and_subject(): void
+    public function testItCanGetTheSchemaIdForASchemaAndSubject(): void
     {
         $schema = AvroSchema::parse('{"type": "string"}');
 
@@ -70,11 +72,10 @@ class BlockingRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws AvroSchemaParseException
      */
-    public function it_can_get_a_schema_for_id(): void
+    public function testItCanGetASchemaForId(): void
     {
         $schema = AvroSchema::parse('{"type": "string"}');
 
@@ -88,11 +89,10 @@ class BlockingRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws AvroSchemaParseException
      */
-    public function it_can_get_a_schema_for_subject_and_version(): void
+    public function testItCanGetASchemaForSubjectAndVersion(): void
     {
         $schema = AvroSchema::parse('{"type": "string"}');
 
@@ -106,11 +106,10 @@ class BlockingRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws AvroSchemaParseException
      */
-    public function it_can_get_the_schema_version(): void
+    public function testItCanGetTheSchemaVersion(): void
     {
         $schema = AvroSchema::parse('{"type": "string"}');
 
@@ -124,11 +123,10 @@ class BlockingRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws AvroSchemaParseException
      */
-    public function it_can_get_the_latest_version(): void
+    public function testItCanGetTheLatestVersion(): void
     {
         $schema = AvroSchema::parse('{"type": "string"}');
 
@@ -141,13 +139,35 @@ class BlockingRegistryTest extends TestCase
         self::assertEquals($schema, $this->blockingRegistry->latestVersion('test'));
     }
 
+    #[DataProvider('provideWronglyTypedPromiseValues')]
+    public function testItShouldRejectPromiseValuesOfTheWrongType(string $method, array $arguments): void
+    {
+        $this->asyncRegistry
+            ->expects(self::once())
+            ->method($method)
+            ->willReturn(new FulfilledPromise('not the expected type'));
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->blockingRegistry->{$method}(...$arguments);
+    }
+
     /**
-     * @test
-     *
+     * @return array<string, array{string, array<int, mixed>}>
+     */
+    public static function provideWronglyTypedPromiseValues(): array
+    {
+        return [
+            'integer result' => ['schemaId', ['test', AvroSchema::parse('{"type": "string"}')]],
+            'schema result' => ['schemaForId', [1]],
+        ];
+    }
+
+    /**
      * @throws SchemaRegistryException
      * @throws AvroSchemaParseException
      */
-    public function it_throws_exceptions_from_promises(): void
+    public function testItThrowsExceptionsFromPromises(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('I was thrown in a test');
