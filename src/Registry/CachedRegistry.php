@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlixTech\SchemaRegistryApi\Registry;
 
 use AvroSchema;
+use Closure;
 use Exception;
 use FlixTech\SchemaRegistryApi\Exception\SchemaRegistryException;
 use FlixTech\SchemaRegistryApi\Registry;
@@ -13,183 +14,123 @@ use GuzzleHttp\Promise\PromiseInterface;
 
 use function call_user_func;
 
-/**
- * {@inheritdoc}
- */
 class CachedRegistry implements Registry
 {
-    /**
-     * @var Registry
-     */
-    private $registry;
+    private Registry $registry;
+
+    private CacheAdapter $cacheAdapter;
 
     /**
-     * @var CacheAdapter
-     */
-    private $cacheAdapter;
-
-    /**
-     * @var callable
+     * @var callable(AvroSchema): string
      */
     private $hashAlgoFunc;
 
+    /**
+     * @param (callable(AvroSchema): string)|null $hashAlgoFunc
+     */
     public function __construct(Registry $registry, CacheAdapter $cacheAdapter, ?callable $hashAlgoFunc = null)
     {
         $this->registry = $registry;
         $this->cacheAdapter = $cacheAdapter;
 
         if (!$hashAlgoFunc) {
-            $hashAlgoFunc = static function (AvroSchema $schema) {
-                return md5((string) $schema);
-            };
+            $hashAlgoFunc = static fn(AvroSchema $schema) => md5((string) $schema);
         }
 
         $this->hashAlgoFunc = $hashAlgoFunc;
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws Exception
      */
-    public function register(string $subject, AvroSchema $schema, AvroReference ...$references)
+    public function register(string $subject, AvroSchema $schema, AvroReference ...$references): int|PromiseInterface
     {
-        $closure = function ($schemaId) use ($schema) {
-            if ($schemaId instanceof SchemaRegistryException) {
-                return $schemaId;
-            }
-
-            $this->cacheAdapter->cacheSchemaWithId($schema, $schemaId);
-            $this->cacheAdapter->cacheSchemaIdByHash($schemaId, $this->getSchemaHash($schema));
-
-            return $schemaId;
-        };
-
-        return $this->applyValueHandlers(
+        return $this->cacheResult(
             $this->registry->register($subject, $schema, ...$references),
-            static function (PromiseInterface $promise) use ($closure) {
-                return $promise->then($closure);
+            function (int $schemaId) use ($schema): void {
+                $this->cacheAdapter->cacheSchemaWithId($schema, $schemaId);
+                $this->cacheAdapter->cacheSchemaIdByHash($schemaId, $this->getSchemaHash($schema));
             },
-            $closure,
         );
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws Exception
      */
-    public function schemaVersion(string $subject, AvroSchema $schema)
+    public function schemaVersion(string $subject, AvroSchema $schema): int|PromiseInterface
     {
-        $closure = function ($version) use ($schema, $subject) {
-            if ($version instanceof SchemaRegistryException) {
-                return $version;
-            }
-
-            $this->cacheAdapter->cacheSchemaWithSubjectAndVersion($schema, $subject, $version);
-
-            return $version;
-        };
-
-        return $this->applyValueHandlers(
+        return $this->cacheResult(
             $this->registry->schemaVersion($subject, $schema),
-            static function (PromiseInterface $promise) use ($closure) {
-                return $promise->then($closure);
+            function (int $version) use ($schema, $subject): void {
+                $this->cacheAdapter->cacheSchemaWithSubjectAndVersion($schema, $subject, $version);
             },
-            $closure,
         );
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws Exception
      */
-    public function schemaId(string $subject, AvroSchema $schema)
+    public function schemaId(string $subject, AvroSchema $schema): int|PromiseInterface
     {
         $schemaHash = $this->getSchemaHash($schema);
 
         if ($this->cacheAdapter->hasSchemaIdForHash($schemaHash)) {
-            return $this->cacheAdapter->getIdWithHash($schemaHash);
-        }
+            $schemaId = $this->cacheAdapter->getIdWithHash($schemaHash);
 
-        $closure = function ($schemaId) use ($schema, $schemaHash) {
-            if ($schemaId instanceof SchemaRegistryException) {
+            if (null !== $schemaId) {
                 return $schemaId;
             }
+        }
 
-            $this->cacheAdapter->cacheSchemaWithId($schema, $schemaId);
-            $this->cacheAdapter->cacheSchemaIdByHash($schemaId, $schemaHash);
-
-            return $schemaId;
-        };
-
-        return $this->applyValueHandlers(
+        return $this->cacheResult(
             $this->registry->schemaId($subject, $schema),
-            static function (PromiseInterface $promise) use ($closure) {
-                return $promise->then($closure);
+            function (int $schemaId) use ($schema, $schemaHash): void {
+                $this->cacheAdapter->cacheSchemaWithId($schema, $schemaId);
+                $this->cacheAdapter->cacheSchemaIdByHash($schemaId, $schemaHash);
             },
-            $closure,
         );
     }
 
     /**
-     * {@inheritdoc}
      * @throws Exception
      */
-    public function schemaForId(int $schemaId)
+    public function schemaForId(int $schemaId): AvroSchema|PromiseInterface
     {
         if ($this->cacheAdapter->hasSchemaForId($schemaId)) {
-            return $this->cacheAdapter->getWithId($schemaId);
-        }
+            $schema = $this->cacheAdapter->getWithId($schemaId);
 
-        $closure = function ($schema) use ($schemaId) {
-            if ($schema instanceof SchemaRegistryException) {
+            if (null !== $schema) {
                 return $schema;
             }
+        }
 
-            $this->cacheAdapter->cacheSchemaWithId($schema, $schemaId);
-            $this->cacheAdapter->cacheSchemaIdByHash($schemaId, $this->getSchemaHash($schema));
-
-            return $schema;
-        };
-
-        return $this->applyValueHandlers(
+        return $this->cacheResult(
             $this->registry->schemaForId($schemaId),
-            static function (PromiseInterface $promise) use ($closure) {
-                return $promise->then($closure);
+            function (AvroSchema $schema) use ($schemaId): void {
+                $this->cacheAdapter->cacheSchemaWithId($schema, $schemaId);
+                $this->cacheAdapter->cacheSchemaIdByHash($schemaId, $this->getSchemaHash($schema));
             },
-            $closure,
         );
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws Exception
      */
-    public function schemaForSubjectAndVersion(string $subject, int $version)
+    public function schemaForSubjectAndVersion(string $subject, int $version): AvroSchema|PromiseInterface
     {
         if ($this->cacheAdapter->hasSchemaForSubjectAndVersion($subject, $version)) {
-            return $this->cacheAdapter->getWithSubjectAndVersion($subject, $version);
-        }
+            $schema = $this->cacheAdapter->getWithSubjectAndVersion($subject, $version);
 
-        $closure = function ($schema) use ($subject, $version) {
-            if ($schema instanceof SchemaRegistryException) {
+            if (null !== $schema) {
                 return $schema;
             }
+        }
 
-            $this->cacheAdapter->cacheSchemaWithSubjectAndVersion($schema, $subject, $version);
-
-            return $schema;
-        };
-
-        return $this->applyValueHandlers(
+        return $this->cacheResult(
             $this->registry->schemaForSubjectAndVersion($subject, $version),
-            static function (PromiseInterface $promise) use ($closure) {
-                return $promise->then($closure);
+            function (AvroSchema $schema) use ($subject, $version): void {
+                $this->cacheAdapter->cacheSchemaWithSubjectAndVersion($schema, $subject, $version);
             },
-            $closure,
         );
     }
 
@@ -198,31 +139,37 @@ class CachedRegistry implements Registry
      *
      * {@inheritdoc}
      */
-    public function latestVersion(string $subject)
+    public function latestVersion(string $subject): AvroSchema|PromiseInterface
     {
         return $this->registry->latestVersion($subject);
     }
 
     /**
-     * @param PromiseInterface|Exception|mixed  $value
-     * @param callable                           $promiseHandler
-     * @param callable                           $valueHandler
+     * Exceptions a promise is fulfilled with are passed through without being cached.
      *
-     * @return mixed
+     * @template T of int|AvroSchema
      *
-     * @throws Exception
+     * @param T|PromiseInterface $result
+     *
+     * @return ($result is PromiseInterface ? PromiseInterface : T)
      */
-    private function applyValueHandlers($value, callable $promiseHandler, callable $valueHandler)
-    {
-        if ($value instanceof PromiseInterface) {
-            return $promiseHandler($value);
+    private function cacheResult(
+        int|AvroSchema|PromiseInterface $result,
+        Closure $cache,
+    ): int|AvroSchema|PromiseInterface {
+        if ($result instanceof PromiseInterface) {
+            return $result->then(static function (mixed $value) use ($cache): mixed {
+                if (!$value instanceof SchemaRegistryException) {
+                    $cache($value);
+                }
+
+                return $value;
+            });
         }
 
-        if ($value instanceof Exception) {
-            throw $value;
-        }
+        $cache($result);
 
-        return $valueHandler($value);
+        return $result;
     }
 
     private function getSchemaHash(AvroSchema $schema): string

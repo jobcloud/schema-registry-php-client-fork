@@ -17,7 +17,9 @@ variables.mk
 /build/
 ocular.phar
 php-cs-fixer.phar
-phpstan.phar
+bin/composer.phar
+bin/mago
 
+.phpunit.cache
 .phpunit.result.cache
 AGENTS.local.md

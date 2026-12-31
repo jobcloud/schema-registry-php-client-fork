@@ -8,21 +8,24 @@ use FlixTech\SchemaRegistryApi\Schema\AvroName;
 use FlixTech\SchemaRegistryApi\Schema\AvroReference;
 use Generator;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(AvroReference::class)]
 class AvroReferenceTest extends TestCase
 {
     /**
-     * @test
-     * @dataProvider references
-     * @param string     $avroName
-     * @param string     $subject
      * @param string|int $version
-     * @param bool       $isValid
-     * @param string     $expectedJson
      */
-    public function it_should_be_constructable(string $avroName, string $subject, $version, bool $isValid, ?string $expectedJson): void
-    {
+    #[DataProvider('references')]
+    public function testItShouldBeConstructable(
+        string $avroName,
+        string $subject,
+        $version,
+        bool $isValid,
+        ?string $expectedJson,
+    ): void {
         if (!$isValid) {
             $this->expectException(InvalidArgumentException::class);
         }
@@ -41,12 +44,12 @@ class AvroReferenceTest extends TestCase
             'latest',
             true,
             /** @lang JSON */ <<<JSON
-{
-  "name": "test.example.MyRecord",
-  "subject": "example-value",
-  "version": "latest"
-}
-JSON
+                {
+                  "name": "test.example.MyRecord",
+                  "subject": "example-value",
+                  "version": "latest"
+                }
+                JSON,
         ];
 
         yield 'Valid version with int' => [
@@ -55,12 +58,12 @@ JSON
             3,
             true,
             /** @lang JSON */ <<<JSON
-{
-  "name": "test.example.MyRecord",
-  "subject": "example-value",
-  "version": 3
-}
-JSON
+                {
+                  "name": "test.example.MyRecord",
+                  "subject": "example-value",
+                  "version": 3
+                }
+                JSON,
         ];
 
         yield 'Empty subject invalid' => [

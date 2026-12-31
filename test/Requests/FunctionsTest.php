@@ -8,20 +8,9 @@ use FlixTech\SchemaRegistryApi\Schema\AvroName;
 use FlixTech\SchemaRegistryApi\Schema\AvroReference;
 use Generator;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversFunction;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-
-use const FlixTech\SchemaRegistryApi\Constants\ACCEPT_HEADER;
-use const FlixTech\SchemaRegistryApi\Constants\ACCEPT_HEADER_KEY;
-use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_BACKWARD;
-use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_BACKWARD_TRANSITIVE;
-use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_FORWARD;
-use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_FORWARD_TRANSITIVE;
-use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_FULL;
-use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_FULL_TRANSITIVE;
-use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_NONE;
-use const FlixTech\SchemaRegistryApi\Constants\CONTENT_TYPE_HEADER;
-use const FlixTech\SchemaRegistryApi\Constants\CONTENT_TYPE_HEADER_KEY;
-use const FlixTech\SchemaRegistryApi\Constants\VERSION_LATEST;
 
 use function FlixTech\SchemaRegistryApi\Requests\allSubjectsRequest;
 use function FlixTech\SchemaRegistryApi\Requests\allSubjectVersionsRequest;
@@ -43,12 +32,41 @@ use function FlixTech\SchemaRegistryApi\Requests\validateSchemaId;
 use function FlixTech\SchemaRegistryApi\Requests\validateSchemaStringAsJson;
 use function FlixTech\SchemaRegistryApi\Requests\validateVersionId;
 
+use const FlixTech\SchemaRegistryApi\Constants\ACCEPT_HEADER;
+use const FlixTech\SchemaRegistryApi\Constants\ACCEPT_HEADER_KEY;
+use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_BACKWARD;
+use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_BACKWARD_TRANSITIVE;
+use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_FORWARD;
+use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_FORWARD_TRANSITIVE;
+use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_FULL;
+use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_FULL_TRANSITIVE;
+use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_NONE;
+use const FlixTech\SchemaRegistryApi\Constants\CONTENT_TYPE_HEADER;
+use const FlixTech\SchemaRegistryApi\Constants\CONTENT_TYPE_HEADER_KEY;
+use const FlixTech\SchemaRegistryApi\Constants\VERSION_LATEST;
+
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\allSubjectsRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\allSubjectVersionsRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\changeDefaultCompatibilityLevelRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\changeSubjectCompatibilityLevelRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\checkIfSubjectHasSchemaRegisteredRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\checkSchemaCompatibilityAgainstVersionRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\defaultCompatibilityLevelRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\deleteSubjectRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\deleteSubjectVersionRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\prepareCompatibilityLevelForTransport')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\prepareJsonSchemaForTransfer')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\registerNewSchemaVersionWithSubjectRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\schemaRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\singleSubjectVersionRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\subjectCompatibilityLevelRequest')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\validateCompatibilityLevel')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\validateSchemaId')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\validateSchemaStringAsJson')]
+#[CoversFunction('FlixTech\SchemaRegistryApi\Requests\validateVersionId')]
 class FunctionsTest extends TestCase
 {
-    /**
-     * @test
-     */
-    public function it_should_produce_a_Request_to_get_all_subjects(): void
+    public function testItShouldProduceARequestToGetAllSubjects(): void
     {
         $request = allSubjectsRequest();
 
@@ -57,10 +75,7 @@ class FunctionsTest extends TestCase
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_Request_to_get_all_subject_versions(): void
+    public function testItShouldProduceARequestToGetAllSubjectVersions(): void
     {
         $request = allSubjectVersionsRequest('test');
 
@@ -69,10 +84,7 @@ class FunctionsTest extends TestCase
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_Request_to_get_a_specific_subject_version(): void
+    public function testItShouldProduceARequestToGetASpecificSubjectVersion(): void
     {
         $request = singleSubjectVersionRequest('test', '3');
 
@@ -82,21 +94,23 @@ class FunctionsTest extends TestCase
     }
 
     /**
-     * @test
-     *
-     * @param string $initialSchema
-     * @param string $finalSchema
      * @param AvroReference[] $references
-     * @dataProvider dataForRegisteringSchemas
      */
-    public function it_should_produce_a_request_to_register_a_new_schema_version(string $initialSchema, string $finalSchema, array $references): void
-    {
+    #[DataProvider('dataForRegisteringSchemas')]
+    public function testItShouldProduceARequestToRegisterANewSchemaVersion(
+        string $initialSchema,
+        string $finalSchema,
+        array $references,
+    ): void {
         $request = registerNewSchemaVersionWithSubjectRequest($initialSchema, 'test', ...$references);
 
         self::assertEquals('POST', $request->getMethod());
         self::assertEquals('subjects/test/versions', $request->getUri());
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
-        self::assertEquals(CONTENT_TYPE_HEADER[CONTENT_TYPE_HEADER_KEY], $request->getHeader(CONTENT_TYPE_HEADER_KEY)[0]);
+        self::assertEquals(
+            CONTENT_TYPE_HEADER[CONTENT_TYPE_HEADER_KEY],
+            $request->getHeader(CONTENT_TYPE_HEADER_KEY)[0],
+        );
         self::assertJsonStringEqualsJsonString($finalSchema, $request->getBody()->getContents());
     }
 
@@ -110,23 +124,23 @@ class FunctionsTest extends TestCase
 
         yield 'Schema without schema key and references' => [
             '{"type":"string"}',
-            /** @lang JSON */<<<JSON
-{
-  "schema": "{\"type\":\"string\"}",
-  "references": [
-    {
-      "name": "test.example.MyRecord",
-      "subject": "ref-subject",
-      "version": 12
-    },
-    {
-      "name": "test.example.AnotherRecord",
-      "subject": "another-subject",
-      "version": "latest"
-    }
-  ]
-}
-JSON,
+            /** @lang JSON */ <<<JSON
+                {
+                  "schema": "{\"type\":\"string\"}",
+                  "references": [
+                    {
+                      "name": "test.example.MyRecord",
+                      "subject": "ref-subject",
+                      "version": 12
+                    },
+                    {
+                      "name": "test.example.AnotherRecord",
+                      "subject": "another-subject",
+                      "version": "latest"
+                    }
+                  ]
+                }
+                JSON,
             [
                 new AvroReference(new AvroName('test.example.MyRecord'), 'ref-subject', 12),
                 new AvroReference(new AvroName('test.example.AnotherRecord'), 'another-subject', 'latest'),
@@ -134,10 +148,7 @@ JSON,
         ];
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_request_to_check_schema_compatibility_against_a_subject_version(): void
+    public function testItShouldProduceARequestToCheckSchemaCompatibilityAgainstASubjectVersion(): void
     {
         $request = checkSchemaCompatibilityAgainstVersionRequest(
             '{"type":"test"}',
@@ -149,13 +160,13 @@ JSON,
         self::assertEquals('compatibility/subjects/test/versions/latest', $request->getUri());
         self::assertEquals('{"schema":"{\"type\":\"test\"}"}', $request->getBody()->getContents());
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
-        self::assertEquals(CONTENT_TYPE_HEADER[CONTENT_TYPE_HEADER_KEY], $request->getHeader(CONTENT_TYPE_HEADER_KEY)[0]);
+        self::assertEquals(
+            CONTENT_TYPE_HEADER[CONTENT_TYPE_HEADER_KEY],
+            $request->getHeader(CONTENT_TYPE_HEADER_KEY)[0],
+        );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_request_to_check_if_a_subject_already_has_a_schema(): void
+    public function testItShouldProduceARequestToCheckIfASubjectAlreadyHasASchema(): void
     {
         $request = checkIfSubjectHasSchemaRegisteredRequest('test', '{"type":"test"}');
 
@@ -163,13 +174,13 @@ JSON,
         self::assertEquals('subjects/test', $request->getUri());
         self::assertEquals('{"schema":"{\"type\":\"test\"}"}', $request->getBody()->getContents());
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
-        self::assertEquals(CONTENT_TYPE_HEADER[CONTENT_TYPE_HEADER_KEY], $request->getHeader(CONTENT_TYPE_HEADER_KEY)[0]);
+        self::assertEquals(
+            CONTENT_TYPE_HEADER[CONTENT_TYPE_HEADER_KEY],
+            $request->getHeader(CONTENT_TYPE_HEADER_KEY)[0],
+        );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_request_to_get_a_specific_schema_by_id(): void
+    public function testItShouldProduceARequestToGetASpecificSchemaById(): void
     {
         $request = schemaRequest('3');
 
@@ -178,10 +189,7 @@ JSON,
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_request_to_get_the_global_compatibility_level(): void
+    public function testItShouldProduceARequestToGetTheGlobalCompatibilityLevel(): void
     {
         $request = defaultCompatibilityLevelRequest();
 
@@ -190,10 +198,7 @@ JSON,
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_request_to_change_the_global_compatibility_level(): void
+    public function testItShouldProduceARequestToChangeTheGlobalCompatibilityLevel(): void
     {
         $request = changeDefaultCompatibilityLevelRequest(COMPATIBILITY_FULL);
 
@@ -203,10 +208,7 @@ JSON,
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_request_to_get_the_subject_compatibility_level(): void
+    public function testItShouldProduceARequestToGetTheSubjectCompatibilityLevel(): void
     {
         $request = subjectCompatibilityLevelRequest('test');
 
@@ -215,10 +217,7 @@ JSON,
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_request_to_change_the_subject_compatibility_level(): void
+    public function testItShouldProduceARequestToChangeTheSubjectCompatibilityLevel(): void
     {
         $request = changeSubjectCompatibilityLevelRequest('test', COMPATIBILITY_FORWARD);
 
@@ -228,10 +227,7 @@ JSON,
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_validate_a_JSON_schema_string(): void
+    public function testItShouldValidateAJSONSchemaString(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('$schema must be a valid JSON string');
@@ -241,10 +237,7 @@ JSON,
         validateSchemaStringAsJson('INVALID');
     }
 
-    /**
-     * @test
-     */
-    public function it_should_prepare_a_JSON_schema_for_transfer(): void
+    public function testItShouldPrepareAJSONSchemaForTransfer(): void
     {
         self::assertJsonStringEqualsJsonString(
             '{"schema":"{\"type\":\"string\"}"}',
@@ -252,13 +245,12 @@ JSON,
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_validate_a_compatibility_level_string(): void
+    public function testItShouldValidateACompatibilityLevelString(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('$level must be one of NONE, BACKWARD, BACKWARD_TRANSITIVE, FORWARD, FORWARD_TRANSITIVE, FULL, FULL_TRANSITIVE');
+        $this->expectExceptionMessage(
+            '$level must be one of NONE, BACKWARD, BACKWARD_TRANSITIVE, FORWARD, FORWARD_TRANSITIVE, FULL, FULL_TRANSITIVE',
+        );
 
         self::assertEquals(
             COMPATIBILITY_NONE,
@@ -292,10 +284,7 @@ JSON,
         validateCompatibilityLevel('INVALID');
     }
 
-    /**
-     * @test
-     */
-    public function it_should_prepare_compatibility_string_for_transport(): void
+    public function testItShouldPrepareCompatibilityStringForTransport(): void
     {
         self::assertEquals(
             '{"compatibility":"NONE"}',
@@ -327,10 +316,7 @@ JSON,
         );
     }
 
-    /**
-     * @test
-     */
-    public function it_should_validate_version_id_type(): void
+    public function testItShouldValidateVersionIdType(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('$versionId must be an integer of type int or string');
@@ -338,10 +324,7 @@ JSON,
         validateVersionId([3]);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_validate_version_id_overflow(): void
+    public function testItShouldValidateVersionIdOverflow(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('$versionId must be between 1 and 2^31 - 1');
@@ -349,10 +332,7 @@ JSON,
         validateVersionId(2 ** 31);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_validate_version_id_less_than_one(): void
+    public function testItShouldValidateVersionIdLessThanOne(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('$versionId must be between 1 and 2^31 - 1');
@@ -360,29 +340,20 @@ JSON,
         validateVersionId(0);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_validate_valid_version_id(): void
+    public function testItShouldValidateValidVersionId(): void
     {
         self::assertSame(VERSION_LATEST, validateVersionId(VERSION_LATEST));
         self::assertSame('3', validateVersionId(3));
         self::assertSame('3', validateVersionId('3'));
     }
 
-    /**
-     * @test
-     */
-    public function it_should_validate_valid_schema_ids(): void
+    public function testItShouldValidateValidSchemaIds(): void
     {
         self::assertSame('3', validateSchemaId(3));
         self::assertSame('3', validateSchemaId('3'));
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_valid_subject_deletion_request(): void
+    public function testItShouldProduceAValidSubjectDeletionRequest(): void
     {
         $request = deleteSubjectRequest('test');
 
@@ -391,10 +362,7 @@ JSON,
         self::assertEquals(ACCEPT_HEADER[ACCEPT_HEADER_KEY], $request->getHeader(ACCEPT_HEADER_KEY)[0]);
     }
 
-    /**
-     * @test
-     */
-    public function it_should_produce_a_valid_subject_version_deletion_request(): void
+    public function testItShouldProduceAValidSubjectVersionDeletionRequest(): void
     {
         $request = deleteSubjectVersionRequest('test', VERSION_LATEST);
 

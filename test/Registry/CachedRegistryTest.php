@@ -13,9 +13,14 @@ use FlixTech\SchemaRegistryApi\Registry\CacheAdapter;
 use FlixTech\SchemaRegistryApi\Registry\CachedRegistry;
 use GuzzleHttp\Promise\FulfilledPromise;
 use GuzzleHttp\Promise\PromiseInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(CachedRegistry::class)]
+#[AllowMockObjectsWithoutExpectations]
 class CachedRegistryTest extends TestCase
 {
     /**
@@ -54,22 +59,19 @@ class CachedRegistryTest extends TestCase
     protected function setUp(): void
     {
         $this->schema = AvroSchema::parse('{"type": "string"}');
-        $this->registryMock = $this->getMockForAbstractClass(Registry::class);
-        $this->cacheAdapter = $this->getMockForAbstractClass(CacheAdapter::class);
+        $this->registryMock = $this->createMock(Registry::class);
+        $this->cacheAdapter = $this->createMock(CacheAdapter::class);
 
-        $this->hashFunction = static function (AvroSchema $schema) {
-            return md5((string) $schema);
-        };
+        $this->hashFunction = static fn(AvroSchema $schema) => md5((string) $schema);
 
         $this->cachedRegistry = new CachedRegistry($this->registryMock, $this->cacheAdapter);
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws SchemaRegistryException
      */
-    public function it_should_cache_from_register_responses(): void
+    public function testItShouldCacheFromRegisterResponses(): void
     {
         $promise = new FulfilledPromise(4);
 
@@ -100,11 +102,10 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws SchemaRegistryException
      */
-    public function it_should_cache_from_schema_version_responses(): void
+    public function testItShouldCacheFromSchemaVersionResponses(): void
     {
         $promise = new FulfilledPromise(3);
 
@@ -130,11 +131,10 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws SchemaRegistryException
      */
-    public function it_should_cache_from_schema_id_responses(): void
+    public function testItShouldCacheFromSchemaIdResponses(): void
     {
         $promise = new FulfilledPromise(1);
 
@@ -165,10 +165,9 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      */
-    public function it_should_return_schema_id_from_the_cache_for_schema_hash(): void
+    public function testItShouldReturnSchemaIdFromTheCacheForSchemaHash(): void
     {
         $this->registryMock
             ->expects(self::never())
@@ -190,11 +189,10 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws SchemaRegistryException
      */
-    public function it_should_cache_schema_id_for_hash_if_cache_is_stale(): void
+    public function testItShouldCacheSchemaIdForHashIfCacheIsStale(): void
     {
         $promise = new FulfilledPromise(3);
 
@@ -225,14 +223,11 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      */
-    public function it_should_accept_different_hash_algo_functions(): void
+    public function testItShouldAcceptDifferentHashAlgoFunctions(): void
     {
-        $sha1HashFunction = static function (AvroSchema $schema) {
-            return sha1((string) $schema);
-        };
+        $sha1HashFunction = static fn(AvroSchema $schema) => sha1((string) $schema);
 
         $this->cachedRegistry = new CachedRegistry($this->registryMock, $this->cacheAdapter, $sha1HashFunction);
 
@@ -256,10 +251,9 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      */
-    public function it_should_return_schema_from_the_cache_for_schema_by_id(): void
+    public function testItShouldReturnSchemaFromTheCacheForSchemaById(): void
     {
         $this->registryMock
             ->expects(self::never())
@@ -281,11 +275,10 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws SchemaRegistryException
      */
-    public function it_should_cache_schema_for_id_responses_if_cache_is_stale(): void
+    public function testItShouldCacheSchemaForIdResponsesIfCacheIsStale(): void
     {
         $promise = new FulfilledPromise($this->schema);
 
@@ -305,6 +298,16 @@ class CachedRegistryTest extends TestCase
             ->expects(self::never())
             ->method('getWithId');
 
+        $this->cacheAdapter
+            ->expects(self::exactly(2))
+            ->method('cacheSchemaWithId')
+            ->with($this->schema, 1);
+
+        $this->cacheAdapter
+            ->expects(self::exactly(2))
+            ->method('cacheSchemaIdByHash')
+            ->with(1, call_user_func($this->hashFunction, $this->schema));
+
         /** @var PromiseInterface $promise */
         $promise = $this->cachedRegistry->schemaForId(1);
 
@@ -316,10 +319,9 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      */
-    public function it_should_return_schema_from_the_cache_for_schema_by_subject_and_version(): void
+    public function testItShouldReturnSchemaFromTheCacheForSchemaBySubjectAndVersion(): void
     {
         $this->registryMock
             ->expects(self::never())
@@ -341,11 +343,10 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws SchemaRegistryException
      */
-    public function it_should_cache_schema_for_subject_and_version_responses_if_cache_is_stale(): void
+    public function testItShouldCacheSchemaForSubjectAndVersionResponsesIfCacheIsStale(): void
     {
         $promise = new FulfilledPromise($this->schema);
 
@@ -365,6 +366,11 @@ class CachedRegistryTest extends TestCase
             ->expects(self::never())
             ->method('getWithSubjectAndVersion');
 
+        $this->cacheAdapter
+            ->expects(self::exactly(2))
+            ->method('cacheSchemaWithSubjectAndVersion')
+            ->with($this->schema, $this->subject, 4);
+
         /** @var PromiseInterface $promise */
         $promise = $this->cachedRegistry->schemaForSubjectAndVersion($this->subject, 4);
 
@@ -376,11 +382,10 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      * @throws SchemaRegistryException
      */
-    public function it_should_not_cache_latest_version_calls(): void
+    public function testItShouldNotCacheLatestVersionCalls(): void
     {
         $promise = new FulfilledPromise($this->schema);
 
@@ -408,10 +413,9 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
      * @throws SchemaRegistryException
      */
-    public function it_should_handle_exceptions_wrapped_in_promises_correctly(): void
+    public function testItShouldHandleExceptionsWrappedInPromisesCorrectly(): void
     {
         $subjectNotFoundException = new SubjectNotFoundException();
 
@@ -430,11 +434,10 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
-     * @dataProvider provideRegistryCalls
      * @throws SchemaRegistryException
      */
-    public function it_should_not_cache_exceptions_passed_through_promises(string $method, array $arguments): void
+    #[DataProvider('provideRegistryCalls')]
+    public function testItShouldNotCacheExceptionsPassedThroughPromises(string $method, array $arguments): void
     {
         $exception = new SubjectNotFoundException('not found');
 
@@ -458,26 +461,9 @@ class CachedRegistryTest extends TestCase
     }
 
     /**
-     * @test
-     * @throws SchemaRegistryException
-     */
-    public function it_should_throw_exceptions_returned_directly_by_the_registry(): void
-    {
-        $exception = new SubjectNotFoundException('not found');
-
-        $this->registryMock
-            ->method('schemaVersion')
-            ->willReturn($exception);
-
-        $this->expectExceptionObject($exception);
-
-        $this->cachedRegistry->schemaVersion($this->subject, $this->schema);
-    }
-
-    /**
      * @return array<string, array{string, array<int, mixed>}>
      */
-    public function provideRegistryCalls(): array
+    public static function provideRegistryCalls(): array
     {
         return [
             'schemaVersion' => ['schemaVersion', ['test', AvroSchema::parse('{"type": "string"}')]],

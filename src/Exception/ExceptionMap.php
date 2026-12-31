@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlixTech\SchemaRegistryApi\Exception;
 
+use Assert\Assertion;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\RequestException;
@@ -15,14 +16,11 @@ use function sprintf;
 
 final class ExceptionMap
 {
-    public const UNKNOWN_ERROR_MESSAGE = 'Unknown Error';
-    public const ERROR_CODE_FIELD_NAME = 'error_code';
-    public const ERROR_MESSAGE_FIELD_NAME = 'message';
+    public const string UNKNOWN_ERROR_MESSAGE = 'Unknown Error';
+    public const string ERROR_CODE_FIELD_NAME = 'error_code';
+    public const string ERROR_MESSAGE_FIELD_NAME = 'message';
 
-    /**
-     * @var ExceptionMap
-     */
-    private static $instance;
+    private static ?ExceptionMap $instance = null;
 
     public static function instance(): ExceptionMap
     {
@@ -40,9 +38,7 @@ final class ExceptionMap
     /**
      * Maps a RequestException to the internal SchemaRegistryException types.
      *
-     * @param GuzzleException $exception
      *
-     * @return SchemaRegistryException
      *
      * @throws RuntimeException
      */
@@ -54,8 +50,12 @@ final class ExceptionMap
 
         $response = $this->guardAgainstMissingResponse($exception);
         $decodedBody = $this->guardAgainstMissingErrorCode($response);
+        /** @var mixed $errorCode */
         $errorCode = $decodedBody[self::ERROR_CODE_FIELD_NAME];
-        $errorMessage = $decodedBody[self::ERROR_MESSAGE_FIELD_NAME];
+        /** @var mixed $errorMessage */
+        $errorMessage = $decodedBody[self::ERROR_MESSAGE_FIELD_NAME] ?? null;
+        Assertion::integer($errorCode);
+        Assertion::string($errorMessage);
 
         return $this->mapErrorCodeToException($errorCode, $errorMessage);
     }
@@ -63,9 +63,10 @@ final class ExceptionMap
     private function guardAgainstMissingResponse(RequestException $exception): ResponseInterface
     {
         // Guzzle 8 only provides getResponse() on ResponseException
+        /** @var mixed $response */
         $response = method_exists($exception, 'getResponse') ? $exception->getResponse() : null;
 
-        if (!$response) {
+        if (!$response instanceof ResponseInterface) {
             throw new RuntimeException('RequestException has no response to inspect', 0, $exception);
         }
 
@@ -73,12 +74,12 @@ final class ExceptionMap
     }
 
     /**
-     * @param ResponseInterface $response
      * @return array<mixed, mixed>
      */
     private function guardAgainstMissingErrorCode(ResponseInterface $response): array
     {
         try {
+            /** @var mixed $decodedBody */
             $decodedBody = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
 
             if (!is_array($decodedBody) || !array_key_exists(self::ERROR_CODE_FIELD_NAME, $decodedBody)) {
@@ -97,7 +98,7 @@ final class ExceptionMap
                     'Invalid message body received - cannot find "error_code" field in response body "%s"',
                     (string) $response->getBody(),
                 ),
-                $e->getCode(),
+                (int) $e->getCode(),
                 $e,
             );
         }

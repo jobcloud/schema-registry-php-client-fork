@@ -9,6 +9,8 @@ use FlixTech\SchemaRegistryApi\Schema\AvroReference;
 use GuzzleHttp\Psr7\Request;
 use Psr\Http\Message\RequestInterface;
 
+use function implode;
+
 use const FlixTech\SchemaRegistryApi\Constants\ACCEPT_HEADER;
 use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_BACKWARD;
 use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_BACKWARD_TRANSITIVE;
@@ -19,8 +21,6 @@ use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_FULL_TRANSITIVE;
 use const FlixTech\SchemaRegistryApi\Constants\COMPATIBILITY_NONE;
 use const FlixTech\SchemaRegistryApi\Constants\CONTENT_TYPE_HEADER;
 use const FlixTech\SchemaRegistryApi\Constants\VERSION_LATEST;
-
-use function implode;
 
 function allSubjectsRequest(): RequestInterface
 {
@@ -53,8 +53,11 @@ function singleSubjectVersionRequest(string $subjectName, string $versionId): Re
     );
 }
 
-function registerNewSchemaVersionWithSubjectRequest(string $schema, string $subjectName, AvroReference ...$references): RequestInterface
-{
+function registerNewSchemaVersionWithSubjectRequest(
+    string $schema,
+    string $subjectName,
+    AvroReference ...$references,
+): RequestInterface {
     return new Request(
         'POST',
         sprintf('subjects/%s/versions', $subjectName),
@@ -63,8 +66,11 @@ function registerNewSchemaVersionWithSubjectRequest(string $schema, string $subj
     );
 }
 
-function checkSchemaCompatibilityAgainstVersionRequest(string $schema, string $subjectName, string $versionId): RequestInterface
-{
+function checkSchemaCompatibilityAgainstVersionRequest(
+    string $schema,
+    string $subjectName,
+    string $versionId,
+): RequestInterface {
     return new Request(
         'POST',
         sprintf(
@@ -136,9 +142,8 @@ function changeSubjectCompatibilityLevelRequest(string $subjectName, string $lev
 
 /**
  * @param int|string $versionId
- * @return string
  */
-function validateVersionId($versionId): string
+function validateVersionId(mixed $versionId): string
 {
     if (VERSION_LATEST !== $versionId) {
         Assert::that($versionId)
@@ -162,9 +167,11 @@ function prepareJsonSchemaForTransfer(string $schema, AvroReference ...$referenc
         'schema' => $schema,
     ];
 
-    return !$references
-        ? json_encode($return, JSON_THROW_ON_ERROR)
-        : json_encode(array_merge($return, ['references' => $references]), JSON_THROW_ON_ERROR);
+    return (
+        !$references
+            ? json_encode($return, JSON_THROW_ON_ERROR)
+            : json_encode(array_merge($return, ['references' => $references]), JSON_THROW_ON_ERROR)
+    );
 }
 
 function validateCompatibilityLevel(string $compatibilityVersion): string
@@ -177,7 +184,6 @@ function validateCompatibilityLevel(string $compatibilityVersion): string
         COMPATIBILITY_FORWARD_TRANSITIVE,
         COMPATIBILITY_FULL,
         COMPATIBILITY_FULL_TRANSITIVE,
-
     ];
     Assert::that($compatibilityVersion)->inArray(
         $compatibilities,
@@ -194,9 +200,8 @@ function prepareCompatibilityLevelForTransport(string $compatibilityLevel): stri
 
 /**
  * @param int|string $schemaId
- * @return string
  */
-function validateSchemaId($schemaId): string
+function validateSchemaId(mixed $schemaId): string
 {
     Assert::that($schemaId)
         ->integerish('$schemaId must be an integer value of type int or string')
@@ -205,10 +210,6 @@ function validateSchemaId($schemaId): string
     return (string) $schemaId;
 }
 
-/**
- * @param string $subjectName
- * @return RequestInterface
- */
 function deleteSubjectRequest(string $subjectName): RequestInterface
 {
     return new Request(
@@ -218,11 +219,6 @@ function deleteSubjectRequest(string $subjectName): RequestInterface
     );
 }
 
-/**
- * @param string $subjectName
- * @param string $versionId
- * @return RequestInterface
- */
 function deleteSubjectVersionRequest(string $subjectName, string $versionId): RequestInterface
 {
     return new Request(

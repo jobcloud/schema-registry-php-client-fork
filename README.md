@@ -2,7 +2,7 @@
 
 [![Checks](https://github.com/jobcloud/schema-registry-php-client-fork/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/jobcloud/schema-registry-php-client-fork/actions)
 
-A PHP 7.4+ library (tested up to PHP 8.5) to consume the Confluent Schema Registry REST API. It provides low level functions to create PSR-7
+A PHP 8.3+ library (tested up to PHP 8.6) to consume the Confluent Schema Registry REST API. It provides low level functions to create PSR-7
 compliant requests that can be used as well as high level abstractions to ease developer experience.
 
 #### Contents
@@ -28,7 +28,7 @@ compliant requests that can be used as well as high level abstractions to ease d
 
 | Dependency | Version | Reason |
 |:--- |:---:|:--- |
-| **`php`** | ^7.4 \|\| ^8.0 | Anything lower has reached EOL |
+| **`php`** | ^8.3 | Older versions are no longer supported |
 | **`guzzlehttp/guzzle`** | ^7.0 \|\| ^8.0 | Using `Request` to build PSR-7 `RequestInterface` |
 | **`beberlei/assert`** | ~2.7\|~3.0 | The de-facto standard assertions library for PHP |
 | **`flix-tech/avro-php`** | ^5.0 | Maintained fork of the only Avro PHP implementation: `rg/avro-php` |
@@ -49,7 +49,7 @@ This fork is not published on Packagist. Add it as a VCS repository and require 
 
 ```bash
 composer config repositories.schema-registry-fork vcs git@github.com:jobcloud/schema-registry-php-client-fork.git
-composer require "flix-tech/confluent-schema-registry-api=^8.2"
+composer require "flix-tech/confluent-schema-registry-api=^9.0"
 ```
 
 > **NOTE**
@@ -233,14 +233,27 @@ Default variables (PHP, Xdebug and Confluent versions) are defined at the top of
 #### Build the local docker image
 
 ```bash
-PHP_VERSION=7.4 XDEBUG_VERSION=3.1.5 make docker
+make install-phars
+PHP_VERSION=8.3 XDEBUG_VERSION=3.4.0 make docker
 ```
 
 #### Unit tests, Coding standards and static analysis
 
 ```bash
-PHP_VERSION=7.4 make ci-local
+make install-dependencies
+make code-check test
 ```
+
+| Target | Description |
+| ------ | ----------- |
+| `make install-dependencies` / `make update-dependencies` | Install or update the composer dependencies (`COMPOSER_STABILITY=--prefer-lowest\|--prefer-stable`) |
+| `make code-check` | `mago` (linter, static analyzer, format check) and `php-cs-fixer` |
+| `make fix-code-style` | Apply the `php-cs-fixer` and `mago` fixes |
+| `make test` | Unit tests |
+| `make coverage` | Unit tests with a minimum line coverage of 100% |
+| `make infection-testing` | Mutation testing with a minimum MSI of 100% |
+
+`make help` lists all targets.
 
 #### Integration tests
 
@@ -261,7 +274,7 @@ ZOOKEEPER_IPV4=172.68.0.101
 
 ```bash
 CONFLUENT_VERSION=7.5.0 make platform
-make phpunit-integration
+make test-integration
 make clean
 ```
 

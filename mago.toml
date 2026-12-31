@@ -1,0 +1,244 @@
+php-version = "8.3"
+
+[source]
+paths = ["src", "test"]
+# Parsed for symbol resolution (vendor classes/attributes), never reported on.
+includes = ["vendor"]
+
+[formatter]
+# mago has no line-length rule: lines the formatter cannot wrap (e.g. long strings) are not reported.
+print-width = 120
+tab-width = 4
+use-tabs = false
+end-of-line = "lf"
+single-quote = true
+trailing-comma = true
+remove-trailing-close-tag = true
+
+control-brace-style = "same_line"
+closure-brace-style = "same_line"
+function-brace-style = "next_line"
+method-brace-style = "next_line"
+classlike-brace-style = "always_next_line"
+
+preserve-breaking-member-access-chain = true
+preserve-breaking-argument-list = true
+preserve-breaking-array-like = true
+preserve-breaking-parameter-list = true
+preserve-breaking-attribute-list = true
+preserve-breaking-conditional-expression = true
+preserve-breaking-condition-expression = true
+preserve-breaking-binary-expression = true
+inline-empty-closure-braces = false
+inline-empty-constructor-braces = false
+inline-empty-method-braces = false
+inline-empty-function-braces = false
+inline-empty-classlike-braces = false
+
+sort-uses = "alphanumeric-ascending"
+separate-use-types = true
+expand-use-groups = true
+
+empty-line-before-return = true
+empty-line-after-method = true
+separate-class-like-members = true
+
+opening-tag-on-own-line = true
+empty-line-after-opening-tag = true
+empty-line-after-declare = true
+empty-line-after-namespace = true
+empty-line-after-use = true
+uppercase-literal-keyword = false
+
+empty-line-after-class-like-open = false
+empty-line-before-class-like-close = false
+
+[linter]
+excludes = []
+minimum-fail-level = "help"
+
+# Deliberately disabled: the request functions are camelCase public API.
+[linter.rules.function-name]
+enabled = false
+
+[linter.rules.strict-types]
+enabled = true
+
+[linter.rules.yoda-conditions]
+enabled = true
+level = "warning"
+mode = "require"
+
+[linter.rules.no-fully-qualified-global-class-like]
+enabled = true
+level = "warning"
+
+[linter.rules.class-name]
+enabled = true
+level = "error"
+psr = false
+
+[linter.rules.interface-name]
+enabled = true
+level = "error"
+psr = false
+
+[linter.rules.trait-name]
+enabled = true
+level = "error"
+psr = false
+
+[linter.rules.enum-name]
+enabled = true
+level = "error"
+
+[linter.rules.constant-name]
+enabled = true
+level = "error"
+
+[linter.rules.method-name]
+enabled = true
+level = "error"
+camel = true
+use-snake-case-for-tests = false
+
+[linter.rules.file-name]
+enabled = true
+level = "error"
+
+[linter.rules.single-class-per-file]
+enabled = true
+level = "error"
+exclude = ["test"]
+
+[linter.rules.lowercase-keyword]
+enabled = true
+level = "error"
+
+[linter.rules.lowercase-type-hint]
+enabled = true
+level = "error"
+
+[linter.rules.no-trailing-space]
+enabled = true
+level = "error"
+
+[linter.rules.no-short-opening-tag]
+enabled = true
+level = "error"
+
+[linter.rules.no-closing-tag]
+enabled = true
+level = "error"
+
+[linter.rules.no-php-tag-terminator]
+enabled = true
+level = "error"
+
+[linter.rules.array-style]
+enabled = true
+level = "error"
+style = "short"
+
+[linter.rules.no-noop]
+enabled = true
+level = "warning"
+
+[linter.rules.valid-docblock]
+enabled = true
+level = "warning"
+
+[linter.rules.no-redundant-use]
+enabled = true
+level = "warning"
+
+[linter.rules.cyclomatic-complexity]
+enabled = false
+
+[linter.rules.halstead]
+enabled = false
+
+[linter.rules.kan-defect]
+enabled = false
+
+[linter.rules.excessive-nesting]
+enabled = true
+
+[linter.rules.excessive-parameter-list]
+enabled = false
+
+[linter.rules.too-many-methods]
+enabled = false
+
+[linter.rules.too-many-properties]
+enabled = false
+
+[linter.rules.too-many-enum-cases]
+enabled = false
+
+[linter.rules.no-literal-password]
+enabled = true
+exclude = ["test"]
+
+[linter.rules.sensitive-parameter]
+enabled = true
+
+[linter.rules.prefer-static-closure]
+enabled = true
+
+[linter.rules.literal-named-argument]
+enabled = false
+
+# Deliberately disabled: boolean flag parameters are accepted in our code.
+[linter.rules.no-boolean-flag-parameter]
+enabled = false
+
+[linter.rules.no-else-clause]
+enabled = false
+
+[linter.rules.no-empty]
+enabled = true
+
+[linter.rules.no-error-control-operator]
+enabled = true
+
+[linter.rules.no-insecure-comparison]
+enabled = true
+
+[linter.rules.no-isset]
+enabled = false
+
+[linter.rules.no-redundant-math]
+enabled = true
+
+# Deliberately disabled: the short ternary `?:` is an accepted idiom in our code.
+[linter.rules.no-shorthand-ternary]
+enabled = false
+
+[linter.rules.prefer-arrow-function]
+enabled = true
+
+[linter.rules.strict-behavior]
+enabled = true
+
+# Deliberately disabled: empty loops are accepted (e.g. to drain generators in tests).
+[linter.rules.no-empty-loop]
+enabled = false
+
+[linter.rules.prefer-early-continue]
+enabled = false
+
+# Deliberately disabled: legacy octal literals such as `0777` are accepted in our code.
+[linter.rules.explicit-octal]
+enabled = false
+
+[linter.rules.readable-literal]
+enabled = false
+
+[analyzer]
+excludes = ["test"]
+minimum-fail-level = "error"
+check-missing-type-hints = true
+find-unused-definitions = false
+find-unused-parameters = false
+check-throws = false

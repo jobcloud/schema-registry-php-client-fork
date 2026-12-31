@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlixTech\SchemaRegistryApi\Registry\Cache;
 
+use Assert\Assertion;
 use AvroSchema;
 use AvroSchemaParseException;
 use FlixTech\SchemaRegistryApi\Registry\CacheAdapter;
@@ -12,10 +13,7 @@ use Symfony\Component\Cache\Exception\InvalidArgumentException;
 
 class SimpleCacheAdapter implements CacheAdapter
 {
-    /**
-     * @var CacheInterface $cache
-     */
-    private $cache;
+    private CacheInterface $cache;
 
     public function __construct(CacheInterface $cache)
     {
@@ -23,8 +21,6 @@ class SimpleCacheAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidArgumentException
      */
     public function cacheSchemaWithId(AvroSchema $schema, int $schemaId): void
@@ -33,8 +29,6 @@ class SimpleCacheAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidArgumentException
      */
     public function cacheSchemaIdByHash(int $schemaId, string $schemaHash): void
@@ -43,8 +37,6 @@ class SimpleCacheAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidArgumentException
      */
     public function cacheSchemaWithSubjectAndVersion(AvroSchema $schema, string $subject, int $version): void
@@ -56,26 +48,25 @@ class SimpleCacheAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws AvroSchemaParseException|InvalidArgumentException
      */
     public function getWithId(int $schemaId): ?AvroSchema
     {
+        /** @var mixed $rawSchema */
         $rawSchema = $this->cache->get((string) $schemaId);
 
         if (null === $rawSchema) {
             return null;
         }
 
+        Assertion::string($rawSchema);
+
         return AvroSchema::parse($rawSchema);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function getIdWithHash(string $hash): ?int
     {
+        /** @var mixed $rawId */
         $rawId = $this->cache->get($hash);
 
         if (null === $rawId) {
@@ -86,12 +77,11 @@ class SimpleCacheAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws AvroSchemaParseException|InvalidArgumentException
      */
     public function getWithSubjectAndVersion(string $subject, int $version): ?AvroSchema
     {
+        /** @var mixed $rawSchema */
         $rawSchema = $this->cache->get(
             $this->makeKeyFromSubjectAndVersion($subject, $version),
         );
@@ -100,12 +90,12 @@ class SimpleCacheAdapter implements CacheAdapter
             return null;
         }
 
+        Assertion::string($rawSchema);
+
         return AvroSchema::parse($rawSchema);
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidArgumentException
      */
     public function hasSchemaForId(int $schemaId): bool
@@ -114,8 +104,6 @@ class SimpleCacheAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidArgumentException
      */
     public function hasSchemaIdForHash(string $schemaHash): bool
@@ -124,17 +112,13 @@ class SimpleCacheAdapter implements CacheAdapter
     }
 
     /**
-     * {@inheritdoc}
-     *
      * @throws InvalidArgumentException
      */
     public function hasSchemaForSubjectAndVersion(string $subject, int $version): bool
     {
-        $schema = $this->cache->get(
+        return null !== $this->cache->get(
             $this->makeKeyFromSubjectAndVersion($subject, $version),
         );
-
-        return null !== $schema;
     }
 
     private function makeKeyFromSubjectAndVersion(string $subject, int $version): string

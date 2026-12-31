@@ -5,30 +5,18 @@ declare(strict_types=1);
 namespace FlixTech\SchemaRegistryApi\Schema;
 
 use Assert\Assertion;
+use JsonSerializable;
+use ReturnTypeWillChange;
 
-final class AvroReference implements \JsonSerializable
+final class AvroReference implements JsonSerializable
 {
-    /**
-     * @var AvroName
-     */
-    private $name;
+    private AvroName $name;
 
-    /**
-     * @var string
-     */
-    private $subject;
+    private string $subject;
 
-    /**
-     * @var string|int
-     */
-    private $version;
+    private int|string $version;
 
-    /**
-     * @param AvroName $name
-     * @param string $subject
-     * @param int|string $version
-     */
-    public function __construct(AvroName $name, string $subject, $version)
+    public function __construct(AvroName $name, string $subject, int|string $version)
     {
         Assertion::notBlank($subject);
         $this->name = $name;
@@ -36,7 +24,7 @@ final class AvroReference implements \JsonSerializable
         $this->version = $version;
     }
 
-    #[\ReturnTypeWillChange]
+    #[ReturnTypeWillChange]
     public function jsonSerialize()
     {
         return [

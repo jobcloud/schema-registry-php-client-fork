@@ -24,10 +24,9 @@ abstract class AbstractCacheAdapterTestCase extends TestCase
     }
 
     /**
-     * @test
      * @throws AvroSchemaParseException
      */
-    public function it_should_store_and_fetch_schemas_with_ids(): void
+    public function testItShouldStoreAndFetchSchemasWithIds(): void
     {
         $schemaId = 3;
         $invalidSchemaId = 2;
@@ -43,10 +42,9 @@ abstract class AbstractCacheAdapterTestCase extends TestCase
     }
 
     /**
-     * @test
      * @throws AvroSchemaParseException
      */
-    public function it_should_store_and_fetch_schemas_with_subject_and_version(): void
+    public function testItShouldStoreAndFetchSchemasWithSubjectAndVersion(): void
     {
         $subject = 'test';
         $version = 2;
@@ -62,10 +60,7 @@ abstract class AbstractCacheAdapterTestCase extends TestCase
         self::assertEquals($schema, $this->cacheAdapter->getWithSubjectAndVersion($subject, $version));
     }
 
-    /**
-     * @test
-     */
-    public function it_should_store_and_fetch_schema_ids_with_schema_hashes(): void
+    public function testItShouldStoreAndFetchSchemaIdsWithSchemaHashes(): void
     {
         $schemaId = 3;
         $hash = 'hash';

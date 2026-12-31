@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="test/bootstrap.php"
+         colors="true"
+         failOnAllIssues="true"
+         displayDetailsOnAllIssues="true"
+         requireCoverageMetadata="true">
+  <coverage>
+    <report>
+      <clover outputFile="build/logs/phpunit/clover.xml"/>
+      <html outputDirectory="build/logs/phpunit/coverage"/>
+      <text outputFile="php://stdout" showOnlySummary="true"/>
+      <xml outputDirectory="build/logs/phpunit/coverage-xml"/>
+    </report>
+  </coverage>
+  <!-- third party only: avro-php (PHP 8.6, casts in older releases) -->
+  <source ignoreIndirectDeprecations="true">
+    <include>
+      <directory suffix=".php">src/</directory>
+    </include>
+    <exclude>
+      <!-- only const declarations, loaded by the autoloader before coverage starts -->
+      <file>src/Constants/Constants.php</file>
+    </exclude>
+  </source>
+  <testsuites>
+    <testsuite name="FlixTech Schema Registry API Test Suite">
+      <directory>test/</directory>
+      <!-- needs a running schema registry, see phpunit-integration.xml -->
+      <exclude>test/IntegrationTest.php</exclude>
+    </testsuite>
+  </testsuites>
+  <logging>
+    <junit outputFile="build/logs/phpunit/junit.xml"/>
+  </logging>
+</phpunit>
